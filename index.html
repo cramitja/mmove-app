@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MMOVE · Prijava</title>
+<!--
+  ============================================================
+  MMOVE App · Faza 1 — testna prijavna stran
+  ------------------------------------------------------------
+  Namen: preveri celotno verigo
+  magic link -> seja -> branje podatkov skozi RLS.
+  PRED OBJAVO zamenjaj spodaj v KONFIGURACIJI:
+    SUPABASE_URL  in  SUPABASE_ANON_KEY
+  (Project Settings -> API v Supabase nadzorni plošči)
+  ============================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0c0c0c; --paper:#ffffff; --mist:#f4f3f0;
+    --line:#e3e1dc; --dim:#8b8880; --signal:#e8420c;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:'Roboto Mono',monospace;background:var(--mist);color:var(--ink);
+       -webkit-font-smoothing:antialiased;font-size:14px}
+  .app{max-width:520px;margin:0 auto;min-height:100vh;background:var(--paper);
+       border-left:1px solid var(--line);border-right:1px solid var(--line);
+       display:flex;flex-direction:column}
+  header{padding:18px 20px;border-bottom:2px solid var(--ink);
+         display:flex;justify-content:space-between;align-items:baseline}
+  .wordmark{font-weight:700;letter-spacing:.22em;font-size:14px}
+  .wordmark span{color:var(--signal)}
+  .faza{font-size:9.5px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase}
+
+  main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:32px 24px;gap:16px}
+  h1{font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(34px,9vw,44px);
+     line-height:1;text-transform:uppercase}
+  h1 span{color:var(--signal)}
+  p{font-size:12px;color:var(--dim);line-height:1.7}
+  label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  input{font-family:inherit;font-size:15px;padding:14px;border:1.5px solid var(--ink);
+        background:var(--paper);width:100%}
+  input:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+  button{font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.16em;
+         text-transform:uppercase;padding:15px;background:var(--ink);color:var(--paper);
+         border:none;cursor:pointer;transition:background .15s}
+  button:hover{background:var(--signal)}
+  button:disabled{background:var(--dim);cursor:default}
+  button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+  .msg{font-size:11.5px;line-height:1.6;min-height:18px}
+  .msg.ok{color:var(--ink)}
+  .msg.err{color:var(--signal)}
+
+  /* prijavljen pogled — diagnostika */
+  .diag{border:1px solid var(--ink)}
+  .diag .row{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;
+             border-bottom:1px dashed var(--line);font-size:12px}
+  .diag .row:last-child{border-bottom:none}
+  .diag .lbl{color:var(--dim);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+  .diag .val{font-weight:700;text-align:right}
+  .diag .val.ok::before{content:"✓ ";color:var(--signal)}
+  .odjava{background:var(--paper);color:var(--ink);border:1.5px solid var(--ink)}
+  .odjava:hover{background:var(--ink);color:var(--paper)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="wordmark">MMOVE<span>.</span></div>
+    <div class="faza">Test prijave · Faza 1</div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================
+   KONFIGURACIJA — zamenjaj z vrednostma iz
+   Supabase -> Project Settings -> API
+   ============================================================ */
+const SUPABASE_URL      = "https://ecbcsqfilshckegmnfbd.supabase.co";     // npr. https://xxxxx.supabase.co
+const SUPABASE_ANON_KEY = "sb_publishable_gRl9-1maZPxQHeG8kRaYpg_qDtrl-_V";        // dolg niz, začne se z eyJ
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = document.getElementById("main");
+
+/* ---------- prijavni pogled ---------- */
+function renderLogin(sporocilo = "", jeNapaka = false){
+  $.innerHTML = `
+    <h1>Prijava<span>.</span></h1>
+    <p>Vpiši e-mail, s katerim si registriran/a pri MMOVE.
+       Poslali ti bomo povezavo za prijavo — brez gesla.</p>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="ime@posta.si">
+    <button id="poslji">Pošlji povezavo</button>
+    <div class="msg ${jeNapaka ? "err" : "ok"}" id="msg">${sporocilo}</div>`;
+
+  const input = document.getElementById("email");
+  const gumb  = document.getElementById("poslji");
+
+  async function poslji(){
+    const email = input.value.trim().toLowerCase();
+    if(!email){ input.focus(); return; }
+    gumb.disabled = true; gumb.textContent = "Pošiljam …";
+    const { error } = await sb.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: window.location.origin + window.location.pathname }
+    });
+    if(error){
+      renderLogin("Napaka: " + error.message, true);
+    }else{
+      $.innerHTML = `
+        <h1>Preveri<br>pošto<span>.</span></h1>
+        <p>Povezava za prijavo je bila poslana na <b>${email}</b>.<br><br>
+           Odpri e-mail na tej napravi in klikni povezavo —
+           vrnila te bo sem, prijavljenega.</p>`;
+    }
+  }
+  gumb.addEventListener("click", poslji);
+  input.addEventListener("keydown", e => { if(e.key === "Enter") poslji(); });
+}
+
+/* ---------- prijavljen pogled: diagnostika verige ---------- */
+async function renderPrijavljen(session){
+  const email = session.user.email;
+  $.innerHTML = `<h1>Povezano<span>.</span></h1><p>Preverjam dostop do podatkov …</p>`;
+
+  // vsa tri branja gredo skozi RLS — vidiš lahko samo svoje vrstice
+  const [stranka, program, zgodovina] = await Promise.all([
+    sb.from("stranke").select("ime").maybeSingle(),
+    sb.from("program_vrstice").select("id", { count: "exact", head: true }),
+    sb.from("zgodovina").select("id", { count: "exact", head: true })
+  ]);
+
+  const napaka = stranka.error || program.error || zgodovina.error;
+  $.innerHTML = `
+    <h1>Povezano<span>.</span></h1>
+    <div class="diag">
+      <div class="row"><div class="lbl">Prijavljen kot</div><div class="val">${email}</div></div>
+      <div class="row"><div class="lbl">Stranka v bazi</div>
+        <div class="val ${stranka.data ? "ok" : ""}">${stranka.data ? stranka.data.ime : "ni najdena"}</div></div>
+      <div class="row"><div class="lbl">Vrstic programa</div>
+        <div class="val ok">${program.count ?? 0}</div></div>
+      <div class="row"><div class="lbl">Treningov v zgodovini</div>
+        <div class="val ok">${zgodovina.count ?? 0}</div></div>
+    </div>
+    <div class="msg ${napaka ? "err" : "ok"}">${
+      napaka ? "Napaka pri branju: " + napaka.message
+             : "Celotna veriga deluje: prijava, seja in RLS branje podatkov. ✓"}</div>
+    <button class="odjava" id="odjava">Odjava</button>`;
+
+  document.getElementById("odjava").addEventListener("click", async () => {
+    await sb.auth.signOut();
+    renderLogin("Odjavljen/a.");
+  });
+}
+
+/* ---------- zagon ---------- */
+(async function init(){
+  const { data: { session } } = await sb.auth.getSession();
+  if(session) renderPrijavljen(session);
+  else renderLogin();
+
+  sb.auth.onAuthStateChange((_event, session) => {
+    if(session) renderPrijavljen(session);
+  });
+})();
+</script>
+</body>
+</html>
