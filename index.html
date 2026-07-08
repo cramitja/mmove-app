@@ -3,16 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>MMOVE · Prijava</title>
+<meta name="theme-color" content="#0c0c0c">
+<title>MMOVE · Moj trening</title>
 <!--
   ============================================================
-  MMOVE App · Faza 1 — testna prijavna stran
+  MMOVE App · v1 — prijava + Središče + Program + Zgodovina
   ------------------------------------------------------------
-  Namen: preveri celotno verigo
-  magic link -> seja -> branje podatkov skozi RLS.
-  PRED OBJAVO zamenjaj spodaj v KONFIGURACIJI:
-    SUPABASE_URL  in  SUPABASE_ANON_KEY
-  (Project Settings -> API v Supabase nadzorni plošči)
+  KONFIGURACIJA: spodaj v <script> zamenjaj
+    SEM_PRILEPI_PROJECT_URL  in  SEM_PRILEPI_ANON_KEY
+  z istima vrednostma kot v prejšnji (testni) datoteki.
   ============================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,152 +19,387 @@
 <style>
   :root{
     --ink:#0c0c0c; --paper:#ffffff; --mist:#f4f3f0;
-    --line:#e3e1dc; --dim:#8b8880; --signal:#e8420c;
+    --line:#e3e1dc; --line-dark:#2c2c2c; --dim:#8b8880;
+    --dim-dark:#7d7a74; --signal:#e8420c;
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
   body{font-family:'Roboto Mono',monospace;background:var(--mist);color:var(--ink);
        -webkit-font-smoothing:antialiased;font-size:14px}
+  button{font-family:inherit}
+
   .app{max-width:520px;margin:0 auto;min-height:100vh;background:var(--paper);
        border-left:1px solid var(--line);border-right:1px solid var(--line);
-       display:flex;flex-direction:column}
-  header{padding:18px 20px;border-bottom:2px solid var(--ink);
-         display:flex;justify-content:space-between;align-items:baseline}
+       padding-bottom:88px;display:flex;flex-direction:column}
+
+  /* ============ GLAVA / HERO ============ */
+  .hero{background:var(--ink);color:var(--paper);padding:0 20px 22px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:18px 0 22px}
   .wordmark{font-weight:700;letter-spacing:.22em;font-size:14px}
   .wordmark span{color:var(--signal)}
-  .faza{font-size:9.5px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase}
+  .datum{font-size:10px;color:var(--dim-dark);letter-spacing:.12em;text-transform:uppercase}
+  .pozdrav{font-family:'Anton',sans-serif;font-weight:400;
+           font-size:clamp(36px,10vw,50px);line-height:.98;
+           letter-spacing:.01em;text-transform:uppercase}
+  .pozdrav .pika{color:var(--signal)}
+  .podnaslov{margin-top:12px;font-size:11px;color:var(--dim-dark);letter-spacing:.04em;line-height:1.7}
+  .podnaslov b{color:var(--paper);font-weight:500}
+  .zadnji{margin-top:20px;border:1px solid var(--line-dark);
+          display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:12px}
+  .zadnji .lbl{font-size:9.5px;color:var(--dim-dark);text-transform:uppercase;letter-spacing:.14em}
+  .zadnji .val{font-size:12.5px;font-weight:700;margin-top:4px}
+  .zadnji .kdaj{font-size:11px;color:var(--dim-dark);white-space:nowrap}
 
-  main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:32px 24px;gap:16px}
-  h1{font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(34px,9vw,44px);
-     line-height:1;text-transform:uppercase}
-  h1 span{color:var(--signal)}
-  p{font-size:12px;color:var(--dim);line-height:1.7}
-  label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-  input{font-family:inherit;font-size:15px;padding:14px;border:1.5px solid var(--ink);
-        background:var(--paper);width:100%}
-  input:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
-  button{font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.16em;
-         text-transform:uppercase;padding:15px;background:var(--ink);color:var(--paper);
-         border:none;cursor:pointer;transition:background .15s}
-  button:hover{background:var(--signal)}
-  button:disabled{background:var(--dim);cursor:default}
-  button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+  /* mala glava (Program/Zgodovina) */
+  .minihead{background:var(--ink);color:var(--paper);padding:0 20px 18px}
+  .minihead .naslov{font-family:'Anton',sans-serif;font-size:clamp(26px,7vw,34px);
+                    text-transform:uppercase;line-height:1}
+  .minihead .naslov span{color:var(--signal)}
+  .minihead .pod{margin-top:8px;font-size:10.5px;color:var(--dim-dark);letter-spacing:.06em}
+
+  /* ============ ODDELKI ============ */
+  .sec{padding:0 20px}
+  .sec-head{display:flex;align-items:baseline;gap:10px;padding:24px 0 13px;
+            font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+  .sec-head::after{content:"";flex:1;border-top:1px solid var(--line);transform:translateY(-3px)}
+
+  /* ============ HITRE AKCIJE ============ */
+  .primar{width:100%;display:flex;justify-content:space-between;align-items:center;
+          background:var(--signal);color:var(--paper);border:none;cursor:pointer;
+          font-family:'Anton',sans-serif;font-size:18px;letter-spacing:.05em;
+          text-transform:uppercase;padding:17px 16px;transition:background .15s}
+  .primar .pusc{font-family:'Roboto Mono',monospace;font-size:17px;transition:transform .15s}
+  .primar:hover{background:var(--ink)}
+  .primar:hover .pusc{transform:translateX(5px)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:10px;border:1px solid var(--ink)}
+  .action{background:var(--paper);cursor:pointer;text-align:left;padding:15px 14px 13px;
+          font-size:11px;font-weight:500;color:var(--ink);border:none;
+          display:flex;flex-direction:column;gap:12px;transition:background .15s,color .15s}
+  .action:first-child{border-right:1px solid var(--ink)}
+  .action .idx{font-size:9.5px;color:var(--dim);letter-spacing:.14em}
+  .action:hover{background:var(--ink);color:var(--paper)}
+  .action:hover .idx{color:var(--signal)}
+
+  /* ============ LISTEK TRENINGA ============ */
+  .ticket{border:1px solid var(--ink);margin-bottom:16px;position:relative;background:var(--paper)}
+  .ticket-head{display:flex;justify-content:space-between;align-items:center;
+               padding:12px 14px;border-bottom:1px dashed var(--line)}
+  .ticket-title{font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+  .ticket-meta{font-size:10px;color:var(--dim);letter-spacing:.06em}
+  .exercise{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;
+            border-bottom:1px dashed var(--line);font-size:12.5px}
+  .exercise:last-of-type{border-bottom:none}
+  .ex-name{flex:1}
+  .ex-dose{white-space:nowrap;font-weight:500}
+  .ex-note{display:block;font-size:10.5px;color:var(--dim);margin-top:3px}
+  .ticket-foot{padding:12px 14px;border-top:1px solid var(--line)}
+  .btn-done{width:100%;padding:13px;font-size:11.5px;font-weight:700;letter-spacing:.16em;
+            text-transform:uppercase;cursor:pointer;background:var(--paper);
+            color:var(--signal);border:1.5px solid var(--signal);transition:all .15s}
+  .btn-done:hover{background:var(--signal);color:var(--paper)}
+  .btn-done:disabled{border-color:var(--dim);color:var(--dim);cursor:default;background:var(--paper)}
+  .ticket.done .btn-done{display:none}
+  .stamp{display:none;position:absolute;top:8px;right:10px;transform:rotate(6deg);
+         border:2px solid var(--ink);color:var(--ink);font-size:10px;font-weight:700;
+         letter-spacing:.2em;padding:4px 8px;text-transform:uppercase;background:var(--paper)}
+  .ticket.done .stamp{display:block;animation:stampIn .25s ease-out}
+  .ticket.done .exercise,.ticket.done .ticket-title{color:var(--dim)}
+  @keyframes stampIn{from{transform:rotate(6deg) scale(1.6);opacity:0}to{transform:rotate(6deg) scale(1);opacity:1}}
+
+  /* ============ ZGODOVINA ============ */
+  .h-row{display:flex;justify-content:space-between;align-items:baseline;
+         padding:13px 4px;border-bottom:1px dashed var(--line);font-size:12.5px}
+  .h-date{color:var(--dim);font-size:11px;white-space:nowrap;margin-left:12px}
+  .h-count{font-size:10.5px;color:var(--dim);padding:0 4px 6px;letter-spacing:.1em;text-transform:uppercase}
+
+  /* ============ PRIJAVA ============ */
+  .login{flex:1;display:flex;flex-direction:column;justify-content:center;padding:32px 24px;gap:16px}
+  .login h1{font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(34px,9vw,44px);
+            line-height:1;text-transform:uppercase}
+  .login h1 span{color:var(--signal)}
+  .login p{font-size:12px;color:var(--dim);line-height:1.7}
+  .login label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .login input{font-family:inherit;font-size:15px;padding:14px;border:1.5px solid var(--ink);width:100%}
+  .login button{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+                padding:15px;background:var(--ink);color:var(--paper);border:none;cursor:pointer;
+                transition:background .15s}
+  .login button:hover{background:var(--signal)}
+  .login button:disabled{background:var(--dim);cursor:default}
   .msg{font-size:11.5px;line-height:1.6;min-height:18px}
-  .msg.ok{color:var(--ink)}
   .msg.err{color:var(--signal)}
 
-  /* prijavljen pogled — diagnostika */
-  .diag{border:1px solid var(--ink)}
-  .diag .row{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;
-             border-bottom:1px dashed var(--line);font-size:12px}
-  .diag .row:last-child{border-bottom:none}
-  .diag .lbl{color:var(--dim);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
-  .diag .val{font-weight:700;text-align:right}
-  .diag .val.ok::before{content:"✓ ";color:var(--signal)}
-  .odjava{background:var(--paper);color:var(--ink);border:1.5px solid var(--ink)}
-  .odjava:hover{background:var(--ink);color:var(--paper)}
+  .empty{padding:30px 4px;color:var(--dim);font-size:12px;line-height:1.7}
+  .odjava-vrstica{padding:26px 20px 10px;text-align:center}
+  .odjava-vrstica button{background:none;border:none;color:var(--dim);font-size:10.5px;
+    letter-spacing:.12em;text-transform:uppercase;cursor:pointer;text-decoration:underline}
+  .odjava-vrstica button:hover{color:var(--signal)}
+
+  /* ============ SPODNJA NAVIGACIJA ============ */
+  nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+      width:100%;max-width:520px;background:var(--ink);display:flex;
+      padding-bottom:env(safe-area-inset-bottom);z-index:10}
+  nav button{flex:1;background:none;border:none;cursor:pointer;padding:15px 0 13px;
+             font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+             color:var(--dim-dark);position:relative}
+  nav button.active{color:var(--paper);font-weight:700}
+  nav button.active::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+                            width:34px;border-top:3px solid var(--signal)}
+
+  /* fokus */
+  button:focus-visible,input:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+
+  /* nalaganje */
+  .loading{flex:1;display:flex;align-items:center;justify-content:center;
+           color:var(--dim);font-size:11px;letter-spacing:.2em;text-transform:uppercase;padding:60px 0}
+
+  /* animacija */
+  .fade{opacity:0;transform:translateY(10px);animation:up .45s ease-out forwards}
+  .fade:nth-of-type(2){animation-delay:.06s}
+  .fade:nth-of-type(3){animation-delay:.12s}
+  @keyframes up{to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    .fade{animation:none;opacity:1;transform:none}
+    .ticket.done .stamp{animation:none}
+  }
+
+  /* ============ RAČUNALNIK (≥ 900px) ============ */
+  @media (min-width:900px){
+    body{padding:32px 24px}
+    .app{max-width:1000px;border:1px solid var(--line);padding-bottom:32px;min-height:auto}
+    nav{position:static;transform:none;max-width:none;order:-1}
+    nav button{padding:16px 0 14px;font-size:10px}
+    .hero,.minihead{padding-left:36px;padding-right:36px}
+    .sec{padding-left:36px;padding-right:36px}
+    .vsebina-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;align-items:start}
+    .tickets-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .ticket{margin-bottom:0}
+  }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="wordmark">MMOVE<span>.</span></div>
-    <div class="faza">Test prijave · Faza 1</div>
-  </header>
-  <main id="main"></main>
-</div>
+<div class="app" id="app"><div class="loading">Nalagam …</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ============================================================
-   KONFIGURACIJA — zamenjaj z vrednostma iz
-   Supabase -> Project Settings -> API
+   KONFIGURACIJA — isti vrednosti kot v testni datoteki
    ============================================================ */
-const SUPABASE_URL      = "https://ecbcsqfilshckegmnfbd.supabase.co";     // npr. https://xxxxx.supabase.co
-const SUPABASE_ANON_KEY = "sb_publishable_gRl9-1maZPxQHeG8kRaYpg_qDtrl-_V";        // dolg niz, začne se z eyJ
+const SUPABASE_URL      = "https://ecbcsqfilshckegmnfbd.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_gRl9-1maZPxQHeG8kRaYpg_qDtrl-_V";
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const $ = document.getElementById("main");
+const $app = document.getElementById("app");
+const state = { seja:null, stranka:null, treningi:[], nazivPrograma:"", zgodovina:[], pogled:"sredisce" };
 
-/* ---------- prijavni pogled ---------- */
-function renderLogin(sporocilo = "", jeNapaka = false){
-  $.innerHTML = `
-    <h1>Prijava<span>.</span></h1>
-    <p>Vpiši e-mail, s katerim si registriran/a pri MMOVE.
-       Poslali ti bomo povezavo za prijavo — brez gesla.</p>
-    <label for="email">E-mail</label>
-    <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="ime@posta.si">
-    <button id="poslji">Pošlji povezavo</button>
-    <div class="msg ${jeNapaka ? "err" : "ok"}" id="msg">${sporocilo}</div>`;
+/* ---------- pomožne ---------- */
+function esc(s){const d=document.createElement("div");d.textContent=s??"";return d.innerHTML}
+function danesISO(){
+  const d=new Date(), p=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+function fmtDatum(iso){const[l,m,d]=String(iso).split("-");return `${+d}. ${+m}. ${l}`}
+function prviPozdrav(){const h=new Date().getHours();return h<10?"Dobro jutro":h<18?"Živijo":"Dober večer"}
 
-  const input = document.getElementById("email");
-  const gumb  = document.getElementById("poslji");
-
+/* ============================================================
+   PRIJAVA
+   ============================================================ */
+function renderLogin(sporocilo="",jeNapaka=false){
+  $app.innerHTML = `
+    <div class="hero"><div class="topbar">
+      <div class="wordmark">MMOVE<span>.</span></div>
+    </div></div>
+    <div class="login">
+      <h1>Prijava<span>.</span></h1>
+      <p>Vpiši e-mail, s katerim si registriran/a pri MMOVE.
+         Prejmeš povezavo za prijavo — brez gesla.</p>
+      <label for="email">E-mail</label>
+      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="ime@posta.si">
+      <button id="poslji">Pošlji povezavo</button>
+      <div class="msg ${jeNapaka?"err":""}">${esc(sporocilo)}</div>
+    </div>`;
+  const input=document.getElementById("email"), gumb=document.getElementById("poslji");
   async function poslji(){
-    const email = input.value.trim().toLowerCase();
-    if(!email){ input.focus(); return; }
-    gumb.disabled = true; gumb.textContent = "Pošiljam …";
-    const { error } = await sb.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: window.location.origin + window.location.pathname }
-    });
-    if(error){
-      renderLogin("Napaka: " + error.message, true);
-    }else{
-      $.innerHTML = `
-        <h1>Preveri<br>pošto<span>.</span></h1>
-        <p>Povezava za prijavo je bila poslana na <b>${email}</b>.<br><br>
-           Odpri e-mail na tej napravi in klikni povezavo —
-           vrnila te bo sem, prijavljenega.</p>`;
-    }
+    const email=input.value.trim().toLowerCase();
+    if(!email){input.focus();return}
+    gumb.disabled=true;gumb.textContent="Pošiljam …";
+    const{error}=await sb.auth.signInWithOtp({email,
+      options:{emailRedirectTo:window.location.origin+window.location.pathname}});
+    if(error){renderLogin("Napaka: "+error.message,true);return}
+    $app.querySelector(".login").innerHTML=`
+      <h1>Preveri<br>pošto<span>.</span></h1>
+      <p>Povezava za prijavo je poslana na <b>${esc(email)}</b>.<br><br>
+         Odpri e-mail na tej napravi in klikni povezavo.</p>`;
   }
-  gumb.addEventListener("click", poslji);
-  input.addEventListener("keydown", e => { if(e.key === "Enter") poslji(); });
+  gumb.addEventListener("click",poslji);
+  input.addEventListener("keydown",e=>{if(e.key==="Enter")poslji()});
 }
 
-/* ---------- prijavljen pogled: diagnostika verige ---------- */
-async function renderPrijavljen(session){
-  const email = session.user.email;
-  $.innerHTML = `<h1>Povezano<span>.</span></h1><p>Preverjam dostop do podatkov …</p>`;
-
-  // vsa tri branja gredo skozi RLS — vidiš lahko samo svoje vrstice
+/* ============================================================
+   NALAGANJE PODATKOV
+   ============================================================ */
+async function naloziPodatke(){
+  $app.innerHTML=`<div class="loading">Nalagam …</div>`;
   const [stranka, program, zgodovina] = await Promise.all([
     sb.from("stranke").select("ime").maybeSingle(),
-    sb.from("program_vrstice").select("id", { count: "exact", head: true }),
-    sb.from("zgodovina").select("id", { count: "exact", head: true })
+    sb.from("program_vrstice").select("*").order("trening_id").order("vrstni_red"),
+    sb.from("zgodovina").select("datum,naziv_treninga").order("datum",{ascending:false}).limit(100)
   ]);
+  const napaka = stranka.error||program.error||zgodovina.error;
+  if(napaka){
+    $app.innerHTML=`<div class="login"><h1>Napaka<span>.</span></h1>
+      <p>${esc(napaka.message)}</p>
+      <button onclick="location.reload()">Poskusi znova</button></div>`;
+    return;
+  }
+  state.stranka = stranka.data || { ime: state.seja.user.email };
+  state.zgodovina = zgodovina.data || [];
 
-  const napaka = stranka.error || program.error || zgodovina.error;
-  $.innerHTML = `
-    <h1>Povezano<span>.</span></h1>
-    <div class="diag">
-      <div class="row"><div class="lbl">Prijavljen kot</div><div class="val">${email}</div></div>
-      <div class="row"><div class="lbl">Stranka v bazi</div>
-        <div class="val ${stranka.data ? "ok" : ""}">${stranka.data ? stranka.data.ime : "ni najdena"}</div></div>
-      <div class="row"><div class="lbl">Vrstic programa</div>
-        <div class="val ok">${program.count ?? 0}</div></div>
-      <div class="row"><div class="lbl">Treningov v zgodovini</div>
-        <div class="val ok">${zgodovina.count ?? 0}</div></div>
-    </div>
-    <div class="msg ${napaka ? "err" : "ok"}">${
-      napaka ? "Napaka pri branju: " + napaka.message
-             : "Celotna veriga deluje: prijava, seja in RLS branje podatkov. ✓"}</div>
-    <button class="odjava" id="odjava">Odjava</button>`;
-
-  document.getElementById("odjava").addEventListener("click", async () => {
-    await sb.auth.signOut();
-    renderLogin("Odjavljen/a.");
-  });
+  // vrstice programa -> treningi z vajami
+  const map=new Map(); state.nazivPrograma="";
+  for(const v of (program.data||[])){
+    state.nazivPrograma = v.naziv_programa;
+    if(!map.has(v.trening_id))
+      map.set(v.trening_id,{id:v.trening_id,naziv:v.naziv_treninga,vaje:[]});
+    map.get(v.trening_id).vaje.push(v);
+  }
+  const danes=danesISO();
+  const danesOpravljeni=new Set(state.zgodovina.filter(z=>z.datum===danes).map(z=>z.naziv_treninga));
+  state.treningi=[...map.values()].map(t=>({...t,opravljen:danesOpravljeni.has(t.naziv)}));
+  render();
 }
 
-/* ---------- zagon ---------- */
-(async function init(){
-  const { data: { session } } = await sb.auth.getSession();
-  if(session) renderPrijavljen(session);
-  else renderLogin();
+/* ============================================================
+   GLAVNI POGLEDI
+   ============================================================ */
+function navHTML(){
+  const item=(id,naziv)=>`<button class="${state.pogled===id?"active":""}" data-nav="${id}">${naziv}</button>`;
+  return `<nav>${item("sredisce","Središče")+item("program","Program")+item("zgodovina","Zgodovina")}</nav>`;
+}
 
-  sb.auth.onAuthStateChange((_event, session) => {
-    if(session) renderPrijavljen(session);
+function renderSredisce(){
+  const ime=(state.stranka.ime||"").split(" ")[0];
+  const zadnji=state.zgodovina[0];
+  const stTreningov=state.treningi.length;
+  return `
+    <div class="hero">
+      <div class="topbar">
+        <div class="wordmark">MMOVE<span>.</span></div>
+        <div class="datum">${fmtDatum(danesISO())}</div>
+      </div>
+      <h1 class="pozdrav">${esc(prviPozdrav())},<br>${esc(ime)}<span class="pika">.</span></h1>
+      ${state.nazivPrograma?`<p class="podnaslov">Tvoj aktualni program: <b>${esc(state.nazivPrograma)}</b></p>`:""}
+      ${zadnji?`
+      <div class="zadnji">
+        <div><div class="lbl">Zadnji opravljen trening</div>
+             <div class="val">${esc(zadnji.naziv_treninga)}</div></div>
+        <div class="kdaj">${fmtDatum(zadnji.datum)}</div>
+      </div>`:""}
+    </div>
+    <div class="vsebina-grid">
+      <section class="sec fade">
+        <div class="sec-head">Hitre akcije</div>
+        <button class="primar" data-nav="program">Označi trening <span class="pusc">→</span></button>
+        <div class="grid2">
+          <button class="action" data-nav="program"><span class="idx">01</span><span>Program treninga</span></button>
+          <button class="action" data-nav="zgodovina"><span class="idx">02</span><span>Zgodovina treningov</span></button>
+        </div>
+      </section>
+      <section class="sec fade">
+        <div class="sec-head">Zadnji treningi</div>
+        ${state.zgodovina.slice(0,5).map(z=>`
+          <div class="h-row"><div>${esc(z.naziv_treninga)}</div>
+          <div class="h-date">${fmtDatum(z.datum)}</div></div>`).join("")
+          || `<div class="empty">Še ni zabeleženih treningov.</div>`}
+      </section>
+    </div>
+    <div class="odjava-vrstica"><button data-akcija="odjava">Odjava</button></div>`;
+}
+
+function renderProgram(){
+  return `
+    <div class="minihead">
+      <div class="topbar">
+        <div class="wordmark">MMOVE<span>.</span></div>
+        <div class="datum">${fmtDatum(danesISO())}</div>
+      </div>
+      <div class="naslov">Program<span>.</span></div>
+      ${state.nazivPrograma?`<div class="pod">${esc(state.nazivPrograma)}</div>`:""}
+    </div>
+    <section class="sec" style="padding-top:20px">
+      <div class="tickets-grid">
+      ${state.treningi.map(t=>`
+        <article class="ticket${t.opravljen?" done":""}">
+          <div class="stamp">Opravljeno</div>
+          <div class="ticket-head">
+            <div class="ticket-title">${esc(t.naziv)}</div>
+            <div class="ticket-meta">${t.vaje.length} vaj</div>
+          </div>
+          ${t.vaje.map(v=>`
+            <div class="exercise">
+              <div class="ex-name">${esc(v.vaja)}${v.opomba?`<span class="ex-note">${esc(v.opomba)}</span>`:""}</div>
+              <div class="ex-dose">${esc(v.doza)}</div>
+            </div>`).join("")}
+          <div class="ticket-foot">
+            <button class="btn-done" data-oznaci="${esc(t.id)}">Označi kot opravljeno</button>
+          </div>
+        </article>`).join("")
+        || `<div class="empty">Program še ni naložen. Tvoj trener ga pripravlja.</div>`}
+      </div>
+    </section>`;
+}
+
+function renderZgodovina(){
+  return `
+    <div class="minihead">
+      <div class="topbar">
+        <div class="wordmark">MMOVE<span>.</span></div>
+        <div class="datum">${fmtDatum(danesISO())}</div>
+      </div>
+      <div class="naslov">Zgodovina<span>.</span></div>
+    </div>
+    <section class="sec" style="padding-top:20px">
+      <div class="h-count">${state.zgodovina.length} zabeleženih treningov</div>
+      ${state.zgodovina.map(z=>`
+        <div class="h-row"><div>${esc(z.naziv_treninga)}</div>
+        <div class="h-date">${fmtDatum(z.datum)}</div></div>`).join("")
+        || `<div class="empty">Še ni zabeleženih treningov.</div>`}
+    </section>`;
+}
+
+function render(){
+  const pogledi={sredisce:renderSredisce,program:renderProgram,zgodovina:renderZgodovina};
+  $app.innerHTML = pogledi[state.pogled]() + navHTML();
+  window.scrollTo(0,0);
+
+  $app.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{
+    state.pogled=b.dataset.nav; render();
+  }));
+  const odjava=$app.querySelector('[data-akcija="odjava"]');
+  if(odjava) odjava.addEventListener("click",async()=>{await sb.auth.signOut();renderLogin("Odjavljen/a.");});
+
+  $app.querySelectorAll("[data-oznaci]").forEach(b=>b.addEventListener("click",async()=>{
+    const t=state.treningi.find(x=>x.id===b.dataset.oznaci);
+    if(!t||t.opravljen)return;
+    b.disabled=true;b.textContent="Beležim …";
+    const{error}=await sb.from("zgodovina").insert({
+      email:state.seja.user.email, datum:danesISO(), naziv_treninga:t.naziv
+    });
+    if(error){b.disabled=false;b.textContent="Napaka — poskusi znova";return}
+    t.opravljen=true;
+    state.zgodovina.unshift({datum:danesISO(),naziv_treninga:t.naziv});
+    render();
+  }));
+}
+
+/* ============================================================
+   ZAGON
+   ============================================================ */
+(async function init(){
+  const{data:{session}}=await sb.auth.getSession();
+  if(session){state.seja=session;naloziPodatke();}
+  else renderLogin();
+  sb.auth.onAuthStateChange((_e,session)=>{
+    if(session && !state.seja){state.seja=session;naloziPodatke();}
   });
 })();
 </script>
